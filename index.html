@@ -6,8 +6,10 @@
     <title>Modern Orvosi Betegút Idővonal</title>
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
 
     <style>
+        /* --- ALAPVETŐ VÁLTOZÓK ÉS STÍLUSOK --- */
         :root {
             --bg-color: #f3f6f9;
             --panel-bg: #ffffff;
@@ -22,8 +24,7 @@
         }
 
         body {
-            /* Modern, rendszerszintű betűtípusok */
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: var(--bg-color);
             color: var(--text-main);
             margin: 0;
@@ -32,346 +33,291 @@
             align-items: center;
         }
 
+        /* --- FEJLÉC --- */
         header {
             width: 100%;
             background-color: var(--panel-bg);
-            padding: 15px 0;
+            padding: 15px 30px;
             box-shadow: var(--shadow-sm);
-            text-align: center;
             display: flex;
-            justify-content: center;
+            justify-content: space-between;
             align-items: center;
             z-index: 10;
+            box-sizing: border-box;
         }
 
         #title {
             font-size: 22px;
             font-weight: 700;
-            color: var(--text-main);
-            letter-spacing: -0.5px;
         }
 
+        .header-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .csv-input-wrapper { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+
+        /* --- FŐ ELRENDEZÉS --- */
         .main-container {
             display: flex;
             width: 100%;
-            max-width: 1500px;
+            max-width: 1600px;
             padding: 30px;
             box-sizing: border-box;
             gap: 30px;
+            align-items: flex-start;
         }
 
-        /* Adatbeviteli panel */
-        #input-panel {
-            width: 320px;
+        /* --- BAL OLDALI SÁV (Űrlapok, Lista) --- */
+        .left-sidebar {
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+
+        .panel {
             background-color: var(--panel-bg);
             padding: 25px;
             border-radius: var(--border-radius);
             box-shadow: var(--shadow-md);
-            flex-shrink: 0;
             border: 1px solid #edf2f7;
         }
 
         h3 {
             margin-top: 0;
             font-size: 18px;
-            color: var(--text-main);
             border-bottom: 2px solid var(--bg-color);
             padding-bottom: 10px;
             margin-bottom: 20px;
         }
 
-        .form-group {
-            margin-bottom: 18px;
-        }
+        .form-group { margin-bottom: 18px; }
 
         label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 6px;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            display: block; font-size: 13px; font-weight: 600;
+            margin-bottom: 6px; color: var(--text-muted); text-transform: uppercase;
         }
 
-        input[type="text"], input[type="date"], textarea, input[type="color"] {
-            width: 100%;
-            padding: 10px 12px;
-            border: 1px solid var(--input-border);
-            border-radius: 8px;
-            box-sizing: border-box;
-            font-size: 14px;
-            font-family: inherit;
-            transition: all 0.2s;
-            background-color: #f8fafc;
+        input[type="text"], input[type="date"], textarea, input[type="password"] {
+            width: 100%; padding: 10px 12px; border: 1px solid var(--input-border);
+            border-radius: 8px; box-sizing: border-box; font-size: 14px;
+            font-family: inherit; background-color: #f8fafc;
         }
         
-        input:focus, textarea:focus {
-            outline: none;
-            border-color: var(--focus-ring);
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
-            background-color: #fff;
-        }
-
         input[type="color"] {
-            height: 45px;
-            padding: 2px;
-            cursor: pointer;
+            width: 100%; height: 45px; padding: 2px; cursor: pointer;
+            border: 1px solid var(--input-border); border-radius: 8px; background-color: #f8fafc;
         }
 
-        textarea {
-            resize: vertical;
-            height: 90px;
+        input:focus, textarea:focus {
+            outline: none; border-color: var(--focus-ring);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15); background-color: #fff;
         }
 
-        button#add-btn {
-            width: 100%;
-            background-color: #4c51bf;
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 15px;
-            margin-top: 10px;
-            transition: background-color 0.2s, transform 0.1s;
-        }
+        textarea { resize: vertical; height: 70px; }
 
-        button#add-btn:hover {
-            background-color: #434190;
+        /* Gombok */
+        .btn-primary {
+            width: 100%; background-color: #4c51bf; color: white; border: none;
+            padding: 12px; border-radius: 8px; cursor: pointer; font-weight: 600;
+            transition: all 0.2s;
         }
-        
-        button#add-btn:active {
-            transform: scale(0.98);
-        }
+        .btn-primary:hover { background-color: #434190; }
 
-        #file-upload {
-            font-size: 13px;
-            padding: 8px 0;
+        .btn-cancel {
+            width: 100%; background-color: #e2e8f0; color: #4a5568; border: none;
+            padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 600;
+            margin-top: 10px; display: none; 
         }
+        .btn-cancel:hover { background-color: #cbd5e0; }
 
-        /* Az idővonal konténere */
-        #timeline-view {
+        .btn-success {
+            background-color: #38a169; color: white; border: none; padding: 10px 20px;
+            border-radius: 8px; cursor: pointer; font-weight: 600;
+        }
+        .btn-success:hover { background-color: #2f855a; }
+
+        /* Esemény Lista */
+        .event-list {
+            list-style: none; padding: 0; margin: 0; max-height: 300px; overflow-y: auto;
+        }
+        .event-list-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px; border-bottom: 1px solid #edf2f7; font-size: 14px;
+        }
+        .event-list-item:last-child { border-bottom: none; }
+        .event-info strong { display: block; color: var(--text-main); }
+        .event-info span { font-size: 12px; color: var(--text-muted); }
+        .event-actions button {
+            background: none; border: none; cursor: pointer; font-size: 16px;
+            padding: 4px; opacity: 0.7;
+        }
+        .event-actions button:hover { opacity: 1; }
+
+        /* --- IDŐVONAL --- */
+        #timeline-wrapper {
             flex-grow: 1;
             background-color: var(--panel-bg);
-            padding: 40px;
             border-radius: var(--border-radius);
             box-shadow: var(--shadow-md);
-            position: relative;
-            overflow-x: auto;
-            min-height: 650px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
             border: 1px solid #edf2f7;
+            overflow-x: auto; 
+            position: relative;
         }
 
-        /* Az idővonal tengelye */
+        #timeline-view {
+            position: relative;
+            min-height: 700px;
+        }
+
         .timeline-axis {
-            position: absolute;
-            left: 50px;
-            right: 50px;
-            top: 50%;
-            height: 3px;
-            background-color: var(--line-color);
-            transform: translateY(-50%);
-            z-index: 1;
-            border-radius: 3px;
+            position: absolute; left: 40px; right: 40px; top: 50%;
+            height: 3px; background-color: var(--line-color);
+            transform: translateY(-50%); z-index: 1; border-radius: 3px;
         }
 
-        /* Az idővonal pontjai (nodes) */
         .timeline-node {
-            position: absolute;
-            width: 20px;
-            height: 20px;
-            background-color: white;
-            border: 4px solid var(--line-color);
-            border-radius: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 2;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: absolute; width: 20px; height: 20px;
+            background-color: white; border: 4px solid var(--line-color);
+            border-radius: 50%; top: 50%; transform: translate(-50%, -50%);
+            z-index: 2; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
 
-        /* A dátum feliratok */
         .node-date {
-            position: absolute;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 14px;
-            color: var(--text-muted);
-            white-space: nowrap;
-            font-weight: 700;
-            background: rgba(255,255,255,0.9);
-            padding: 2px 8px;
-            border-radius: 10px;
+            position: absolute; left: 50%; transform: translateX(-50%);
+            font-size: 14px; color: var(--text-muted); font-weight: 700;
+            background: rgba(255,255,255,0.9); padding: 2px 8px; border-radius: 10px;
+            white-space: nowrap; /* 1 sorban tartja a dátumot */
         }
-        
-        .node-date.below {
-            top: 30px;
-        }
-        .node-date.above {
-            bottom: 30px;
-        }
+        .node-date.below { top: 30px; }
+        .node-date.above { bottom: 30px; }
 
-        /* Az esemény kártyák */
         .event-card {
-            position: absolute;
-            width: 290px;
-            background-color: var(--panel-bg);
-            border-radius: 10px;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.06);
-            padding: 20px;
-            box-sizing: border-box;
-            z-index: 3;
-            text-align: left;
-            transform: translateX(-50%);
-            /* Modern felső szegély - dinamikusan JS-ből színezve */
-            border-top: 5px solid #ccc;
-            border-left: 1px solid #f0f0f0;
-            border-right: 1px solid #f0f0f0;
-            border-bottom: 1px solid #f0f0f0;
+            position: absolute; width: 290px;
+            background-color: var(--panel-bg); border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.06); padding: 20px;
+            z-index: 3; text-align: left; transform: translateX(-50%);
+            border-top: 5px solid #ccc; border-left: 1px solid #f0f0f0;
+            border-right: 1px solid #f0f0f0; border-bottom: 1px solid #f0f0f0;
         }
+        .event-card.top { bottom: calc(50% + 60px); }
+        .event-card.bottom { top: calc(50% + 60px); }
 
-        .event-card.top {
-            bottom: calc(50% + 60px);
-        }
-        .event-card.bottom {
-            top: calc(50% + 60px);
-        }
-
-        /* Függőleges összekötő vonalak */
         .connector-line {
-            position: absolute;
-            width: 2px;
-            z-index: 1;
-            opacity: 0.7;
+            position: absolute; width: 2px; z-index: 1; opacity: 0.7;
+            transform: translateX(-50%); /* Középre igazítja a vonalat a ponthoz */
         }
-        
-        .event-card.top .connector-line {
-            bottom: -60px;
-            left: 50%; 
-            height: 60px;
-        }
-        
-        .event-card.bottom .connector-line {
-            top: -60px;
-            left: 50%; 
-            height: 60px;
-        }
+        .event-card.top .connector-line { bottom: -60px; left: 50%; height: 60px; }
+        .event-card.bottom .connector-line { top: -60px; left: 50%; height: 60px; }
 
-        .event-card h4 {
-            margin: 0 0 8px 0;
-            font-size: 18px;
-            font-weight: 700;
-        }
+        .event-card h4 { margin: 0 0 8px 0; font-size: 18px; font-weight: 700; }
+        .event-card p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--text-muted); }
 
-        .event-card p {
-            margin: 0;
-            font-size: 14px;
-            line-height: 1.6;
-            color: var(--text-muted);
-        }
-
-        .card-image-container {
-            width: 100%;
-            margin-bottom: 12px;
-            text-align: center;
-            overflow: hidden;
-            border-radius: 6px;
-        }
-        
-        .card-image {
-            max-width: 100%;
-            max-height: 160px;
-            display: block;
-            object-fit: cover;
-        }
-        
-        #download-container {
-            width: 100%;
-            max-width: 1500px;
-            text-align: right;
-            padding: 15px 30px 0 30px;
-            box-sizing: border-box;
-        }
-
-        button#download-btn {
-            background-color: #38a169;
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 15px;
-            box-shadow: 0 4px 6px rgba(56, 161, 105, 0.2);
-            transition: all 0.2s;
-        }
-        
-        button#download-btn:hover {
-            background-color: #2f855a;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 8px rgba(56, 161, 105, 0.3);
-        }
-        
+        .card-image-container { width: 100%; margin-bottom: 12px; text-align: center; border-radius: 6px; overflow: hidden; }
+        .card-image { max-width: 100%; max-height: 160px; display: block; object-fit: cover; }
     </style>
 </head>
 <body>
 
     <header>
         <div id="title">⚕️ Orvosi Betegút Idővonal</div>
+        <div class="header-actions">
+            <div class="csv-input-wrapper">
+                <label for="csv-upload" style="margin:0; cursor:pointer; color:#4c51bf; font-weight:bold;">📄 CSV Importálása</label>
+                <input type="file" id="csv-upload" accept=".csv" style="display:none;" onchange="importCSV(event)">
+            </div>
+            <button class="btn-success" onclick="downloadImage()">⬇️ Kép mentése (PNG)</button>
+        </div>
     </header>
-
-    <div id="download-container">
-        <button id="download-btn" onclick="downloadImage()">⬇️ Kép mentése (PNG)</button>
-    </div>
 
     <div class="main-container">
         
-        <div id="input-panel">
-            <h3>Esemény hozzáadása</h3>
+        <div class="left-sidebar">
             
-            <div class="form-group">
-                <label for="eventDate">Időpont (Kezdete):</label>
-                <input type="date" id="eventDate">
+            <div class="panel">
+                <h3 id="form-title">Esemény hozzáadása</h3>
+                
+                <div class="form-group">
+                    <label for="eventDate">Időpont (Kezdete):</label>
+                    <input type="date" id="eventDate">
+                </div>
+                <div class="form-group">
+                    <label for="eventName">Esemény neve:</label>
+                    <input type="text" id="eventName" placeholder="Pl. Első tünetek, Műtét...">
+                </div>
+                <div class="form-group">
+                    <label for="eventDesc">Részletes leírás:</label>
+                    <textarea id="eventDesc" placeholder="Írd le mi történt..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="eventColor">Esemény színe:</label>
+                    <input type="color" id="eventColor" value="#3182ce">
+                </div>
+                <div class="form-group">
+                    <label for="file-upload">Kép feltöltése (opcionális):</label>
+                    <input type="file" id="file-upload" accept="image/*">
+                </div>
+
+                <button id="add-btn" class="btn-primary" onclick="saveEvent()">Hozzáadás</button>
+                <button id="cancel-btn" class="btn-cancel" onclick="cancelEdit()">Mégsem</button>
             </div>
 
-            <div class="form-group">
-                <label for="eventName">Esemény neve:</label>
-                <input type="text" id="eventName" placeholder="Pl. Első tünetek, Műtét...">
+            <div class="panel" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+                <h3 style="font-size: 16px; color: #2d3748; display:flex; justify-content:space-between; align-items:center;">
+                    ☁️ Feltöltés GitHubra
+                    <button onclick="toggleGithubSettings()" style="background:none; border:none; cursor:pointer; font-size:16px;" title="Beállítások">⚙️</button>
+                </h3>
+                
+                <div id="github-settings" style="display:none; margin-bottom:15px; padding-bottom:15px; border-bottom:1px solid #cbd5e0;">
+                    <div class="form-group">
+                        <label for="ghRepo">Repó neve (pl. teNeved/repoNeve):</label>
+                        <input type="text" id="ghRepo" placeholder="peldaUser/orvosi-idovonal">
+                    </div>
+                    <div class="form-group">
+                        <label for="ghToken">GitHub Token (PAT):</label>
+                        <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+                        <small style="color:#718096; font-size:11px;">A böngésződ memóriájában tároljuk.</small>
+                    </div>
+                    <button class="btn-cancel" style="display:block; background:#edf2f7; margin-top:5px;" onclick="saveGithubSettings()">Beállítások Mentése</button>
+                </div>
+
+                <div class="form-group">
+                    <label for="ghFile">Kép kiválasztása:</label>
+                    <input type="file" id="ghFile" accept="image/*">
+                </div>
+                
+                <button class="btn-primary" style="background-color: #24292e;" onclick="uploadToGitHub()" id="ghUploadBtn">Kép feltöltése a Repóba</button>
+                <div id="ghStatus" style="margin-top:10px; font-size:13px; font-weight:bold; text-align:center;"></div>
             </div>
 
-            <div class="form-group">
-                <label for="eventDesc">Részletes leírás:</label>
-                <textarea id="eventDesc" placeholder="Írd le mi történt..."></textarea>
+            <div class="panel">
+                <h3>Felvett események</h3>
+                <ul class="event-list" id="event-list-container">
+                    <li style="color:#718096; font-size: 13px; text-align:center;">Még nincs adat.</li>
+                </ul>
             </div>
-
-            <div class="form-group">
-                <label for="eventColor">Esemény színe (Színkódolás):</label>
-                <input type="color" id="eventColor" value="#3182ce">
-            </div>
-
-            <div class="form-group">
-                <label for="file-upload">Lelet / Kép feltöltése:</label>
-                <input type="file" id="file-upload" accept="image/*">
-            </div>
-
-            <button id="add-btn" onclick="addEvent()">Hozzáadás az idővonalhoz</button>
         </div>
 
-        <div id="timeline-view">
-            <div class="timeline-axis"></div>
+        <div id="timeline-wrapper">
+            <div id="timeline-view">
+                <div class="timeline-axis"></div>
             </div>
+        </div>
 
     </div>
 
     <script>
+        // Globális változók az adatokhoz
         let events = [];
         let eventCounter = 1;
+        let editingId = null;
 
-        function addEvent() {
+        // --- 1. ESEMÉNYEK KEZELÉSE (Hozzáadás / Szerkesztés / Törlés) ---
+        function saveEvent() {
             const dateStr = document.getElementById('eventDate').value;
             const name = document.getElementById('eventName').value;
             const desc = document.getElementById('eventDesc').value;
@@ -383,79 +329,218 @@
                 return;
             }
 
-            const newEvent = {
-                id: eventCounter++,
-                date: new Date(dateStr),
-                dateStr: dateStr,
-                name: name,
-                desc: desc,
-                color: color, // Elmentjük a kiválasztott színt!
-                imageUrl: null
-            };
+            let imageUrl = null;
+            let existingEventIndex = -1;
+
+            if (editingId !== null) {
+                existingEventIndex = events.findIndex(e => e.id === editingId);
+                if (existingEventIndex > -1) {
+                    imageUrl = events[existingEventIndex].imageUrl;
+                }
+            }
 
             if (fileInput.files.length > 0) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
-                    newEvent.imageUrl = e.target.result;
-                    events.push(newEvent);
-                    events.sort((a, b) => a.date - b.date); 
-                    renderTimeline();
+                    processSave(dateStr, name, desc, color, e.target.result, existingEventIndex);
                 }
                 reader.readAsDataURL(fileInput.files[0]);
             } else {
+                processSave(dateStr, name, desc, color, imageUrl, existingEventIndex);
+            }
+        }
+
+        function processSave(dateStr, name, desc, color, imageUrl, indexToUpdate) {
+            const newEvent = {
+                id: editingId !== null ? editingId : eventCounter++,
+                date: new Date(dateStr),
+                dateStr: dateStr,
+                name: name,
+                desc: desc,
+                color: color,
+                imageUrl: imageUrl
+            };
+
+            if (indexToUpdate > -1) {
+                events[indexToUpdate] = newEvent;
+            } else {
                 events.push(newEvent);
-                events.sort((a, b) => a.date - b.date); 
-                renderTimeline();
             }
 
-            // A név, dátum, fájl ürítése, de a színt meghagyjuk hátha a következőt is ugyanolyanra akarja
+            events.sort((a, b) => a.date - b.date); 
+            cancelEdit();
+            renderAll();
+        }
+
+        function editEvent(id) {
+            const event = events.find(e => e.id === id);
+            if (!event) return;
+
+            editingId = id;
+            document.getElementById('eventDate').value = event.dateStr;
+            document.getElementById('eventName').value = event.name;
+            document.getElementById('eventDesc').value = event.desc;
+            document.getElementById('eventColor').value = event.color || '#3182ce';
+            document.getElementById('file-upload').value = '';
+
+            document.getElementById('form-title').innerText = "Esemény módosítása";
+            document.getElementById('add-btn').innerText = "Mentés";
+            document.getElementById('cancel-btn').style.display = "block";
+        }
+
+        function cancelEdit() {
+            editingId = null;
             document.getElementById('eventDate').value = '';
             document.getElementById('eventName').value = '';
             document.getElementById('eventDesc').value = '';
-            fileInput.value = ''; 
+            document.getElementById('file-upload').value = '';
+
+            document.getElementById('form-title').innerText = "Esemény hozzáadása";
+            document.getElementById('add-btn').innerText = "Hozzáadás";
+            document.getElementById('cancel-btn').style.display = "none";
+        }
+
+        function deleteEvent(id) {
+            if(confirm("Biztosan törlöd ezt az eseményt?")) {
+                events = events.filter(e => e.id !== id);
+                if (editingId === id) cancelEdit();
+                renderAll();
+            }
+        }
+
+        // --- 2. CSV IMPORTÁLÁS ---
+        function importCSV(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    const data = results.data;
+                    
+                    data.forEach(row => {
+                        const dateVal = row['dátum'] || row['datum'] || row['Date'] || Object.values(row)[0];
+                        const nameVal = row['név'] || row['nev'] || row['Name'] || Object.values(row)[1];
+                        
+                        // Kép URL logikája (HTTP, BASE64 vagy fájlnév a GitHub Images mappából)
+                        let rawImage = row['kép_url'] || row['kep_url'] || row['kép_fájlnév'] || row['Image'] || null;
+                        let finalImageUrl = null;
+                        
+                        if (rawImage) {
+                            if (rawImage.startsWith('http') || rawImage.startsWith('data:')) {
+                                finalImageUrl = rawImage;
+                            } else {
+                                finalImageUrl = 'images/' + rawImage;
+                            }
+                        }
+
+                        if (dateVal && nameVal) {
+                            events.push({
+                                id: eventCounter++,
+                                date: new Date(dateVal),
+                                dateStr: dateVal,
+                                name: nameVal,
+                                desc: row['leírás'] || row['leiras'] || row['Description'] || '',
+                                color: row['szín'] || row['szin'] || row['Color'] || '#3182ce',
+                                imageUrl: finalImageUrl
+                            });
+                        }
+                    });
+
+                    events.sort((a, b) => a.date - b.date);
+                    renderAll();
+                    document.getElementById('csv-upload').value = '';
+                    alert(`${data.length} esemény sikeresen importálva!`);
+                },
+                error: function(error) {
+                    alert("Hiba történt a CSV beolvasásakor!");
+                }
+            });
+        }
+
+        // --- 3. MEGJELENÍTÉS (Render) ---
+        function renderAll() {
+            renderList();
+            renderTimeline();
+        }
+
+        function renderList() {
+            const listContainer = document.getElementById('event-list-container');
+            listContainer.innerHTML = '';
+
+            if (events.length === 0) {
+                listContainer.innerHTML = '<li style="color:#718096; font-size: 13px; text-align:center;">Még nincs adat.</li>';
+                return;
+            }
+
+            events.forEach(event => {
+                const li = document.createElement('li');
+                li.className = 'event-list-item';
+                li.style.borderLeft = `4px solid ${event.color || '#3182ce'}`;
+                
+                li.innerHTML = `
+                    <div class="event-info">
+                        <strong>${event.name}</strong>
+                        <span>${event.dateStr}</span>
+                    </div>
+                    <div class="event-actions">
+                        <button onclick="editEvent(${event.id})" title="Szerkesztés">✏️</button>
+                        <button onclick="deleteEvent(${event.id})" title="Törlés">🗑️</button>
+                    </div>
+                `;
+                listContainer.appendChild(li);
+            });
         }
 
         function renderTimeline() {
+            const wrapper = document.getElementById('timeline-wrapper');
             const timelineView = document.getElementById('timeline-view');
             const nodes = timelineView.querySelectorAll('.timeline-node, .event-card, .node-date');
             nodes.forEach(node => node.remove()); 
 
-            if (events.length === 0) return;
+            if (events.length === 0) {
+                timelineView.style.width = '100%';
+                return;
+            }
 
-            const padding = 160; 
-            const timelineWidth = timelineView.clientWidth - (padding * 2);
+            const minGap = 260; 
+            const horizontalPadding = 250; // Bőséges hely a végeken
+            
+            const requiredWidth = horizontalPadding * 2 + (events.length > 1 ? (events.length - 1) * minGap : 0);
+            const actualWidth = Math.max(wrapper.clientWidth, requiredWidth); 
+            
+            timelineView.style.width = `${actualWidth}px`;
+            const timelineWidth = actualWidth - (horizontalPadding * 2);
 
             events.forEach((event, index) => {
-                
                 const isTop = index % 2 === 0;
 
                 let leftPosition;
                 if (events.length === 1) {
-                    leftPosition = timelineView.clientWidth / 2;
+                    leftPosition = actualWidth / 2;
                 } else {
-                    leftPosition = padding + (index * (timelineWidth / (events.length - 1)));
+                    leftPosition = horizontalPadding + (index * (timelineWidth / (events.length - 1)));
                 }
 
-                // 1. A pont a tengelyen
+                // A Pont
                 const node = document.createElement('div');
                 node.className = 'timeline-node';
                 node.style.left = `${leftPosition}px`;
-                // A pötty pereme felveszi az esemény színét
-                node.style.borderColor = event.color;
+                node.style.borderColor = event.color || '#3182ce';
                 timelineView.appendChild(node);
 
-                // 2. A dátum
+                // A Dátum (1 sorba rendezve CSS-ben)
                 const nodeDate = document.createElement('div');
                 nodeDate.className = `node-date ${isTop ? 'below' : 'above'}`;
                 nodeDate.innerText = event.dateStr; 
                 node.appendChild(nodeDate);
 
-                // 3. Az esemény kártya
+                // A Kártya
                 const card = document.createElement('div');
                 card.className = `event-card ${isTop ? 'top' : 'bottom'}`;
                 card.style.left = `${leftPosition}px`;
-                // Kártya vastag felső csíkja felveszi az esemény színét
-                card.style.borderTopColor = event.color;
+                card.style.borderTopColor = event.color || '#3182ce';
 
                 if (event.imageUrl) {
                     const imgContainer = document.createElement('div');
@@ -463,14 +548,14 @@
                     const img = document.createElement('img');
                     img.src = event.imageUrl;
                     img.className = 'card-image';
+                    img.onerror = function() { this.style.display = 'none'; }; // Ha nincs meg a fájl, ne mutasson törött ikont
                     imgContainer.appendChild(img);
                     card.appendChild(imgContainer);
                 }
 
                 const title = document.createElement('h4');
                 title.innerText = event.name;
-                // A cím szövege felveszi az esemény színét
-                title.style.color = event.color;
+                title.style.color = event.color || '#3182ce';
                 card.appendChild(title);
 
                 if (event.desc) {
@@ -479,26 +564,122 @@
                     card.appendChild(desc);
                 }
 
-                // 4. Összekötő vonal
+                // Az Összekötő vonal (középre igazítva CSS-ben)
                 const connector = document.createElement('div');
                 connector.className = 'connector-line';
-                // Az összekötő vonal is felveszi a színt
-                connector.style.backgroundColor = event.color;
+                connector.style.backgroundColor = event.color || '#3182ce';
                 card.appendChild(connector);
 
                 timelineView.appendChild(card);
             });
         }
 
+        // --- 4. GITHUB KÉPFELTÖLTÉS (API) ---
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedRepo = localStorage.getItem('ghRepo');
+            const savedToken = localStorage.getItem('ghToken');
+            if(savedRepo) document.getElementById('ghRepo').value = savedRepo;
+            if(savedToken) document.getElementById('ghToken').value = savedToken;
+        });
+
+        function toggleGithubSettings() {
+            const el = document.getElementById('github-settings');
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function saveGithubSettings() {
+            localStorage.setItem('ghRepo', document.getElementById('ghRepo').value.trim());
+            localStorage.setItem('ghToken', document.getElementById('ghToken').value.trim());
+            toggleGithubSettings();
+            alert('GitHub beállítások elmentve a böngészőbe!');
+        }
+
+        async function uploadToGitHub() {
+            const repo = document.getElementById('ghRepo').value.trim();
+            const token = document.getElementById('ghToken').value.trim();
+            const fileInput = document.getElementById('ghFile');
+            const statusEl = document.getElementById('ghStatus');
+            const btn = document.getElementById('ghUploadBtn');
+
+            if (!repo || !token) {
+                alert('Kérlek a fogaskerék (⚙️) ikonra kattintva add meg a Repó nevét és a Tokent!');
+                toggleGithubSettings();
+                return;
+            }
+
+            if (fileInput.files.length === 0) {
+                alert('Kérlek válassz ki egy képet a feltöltéshez!');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const safeFileName = file.name.replace(/\s+/g, '-');
+            const path = `images/${safeFileName}`; 
+
+            btn.disabled = true;
+            btn.innerText = "Feltöltés folyamatban ⏳...";
+            statusEl.innerText = "";
+            statusEl.style.color = "#2d3748";
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const base64Content = e.target.result.split(',')[1];
+                const url = `https://api.github.com/repos/${repo}/contents/${path}`;
+
+                try {
+                    const response = await fetch(url, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `token ${token}`,
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            message: `Kép feltöltése webről: ${safeFileName}`,
+                            content: base64Content
+                        })
+                    });
+
+                    if (response.ok) {
+                        statusEl.innerText = `✅ Sikeres feltöltés!\nFájlnév: ${safeFileName}`;
+                        statusEl.style.color = "#38a169";
+                        fileInput.value = ''; 
+                    } else {
+                        const err = await response.json();
+                        if (err.message.includes("sha")) {
+                            statusEl.innerText = `❌ Hiba: Ilyen nevű kép már létezik!`;
+                        } else {
+                            statusEl.innerText = `❌ Hiba: ${err.message}`;
+                        }
+                        statusEl.style.color = "#e53e3e";
+                    }
+                } catch (error) {
+                    statusEl.innerText = `❌ Hálózati hiba történt.`;
+                    statusEl.style.color = "#e53e3e";
+                } finally {
+                    btn.disabled = false;
+                    btn.innerText = "Kép feltöltése a Repóba";
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- 5. KÉP GENERÁLÁS (Html2Canvas) ---
         function downloadImage() {
             const element = document.getElementById('timeline-view');
+            
+            if(events.length === 0) {
+                alert("Nincs mit lementeni!");
+                return;
+            }
+
             setTimeout(() => {
                 html2canvas(element, {
-                    backgroundColor: "#f3f6f9", // A modern háttérszín mentése
-                    scale: 2 
+                    backgroundColor: "#f3f6f9",
+                    scale: 2,
+                    useCORS: true 
                 }).then(canvas => {
                     const link = document.createElement('a');
-                    link.download = 'modern-orvosi-idovonal.png';
+                    link.download = 'orvosi-idovonal.png';
                     link.href = canvas.toDataURL("image/png");
                     link.click();
                 }).catch(err => {
@@ -508,7 +689,7 @@
             }, 300);
         }
 
-        // Újrarajzolás ablakméret változáskor
+        // Újraméretezés eseménykezelője
         window.addEventListener('resize', renderTimeline);
 
     </script>
